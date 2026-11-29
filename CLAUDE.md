@@ -21,18 +21,20 @@ This is a **statically exported** Next.js 16 portfolio site (`output: 'export'`)
 ### Content layer
 
 All site content lives in `src/content/`:
-- `site.ts` — single source of truth for personal info, bio, stats, roles (used across multiple components)
+- `site.ts` — personal info, bio, stats, roles (used across multiple components)
 - `experience.ts` — typed `Job[]` array rendered by `Experience.tsx`
 - `skills.ts` — skills data rendered by `Skills.tsx`
 - `projects/*.mdx` — one MDX file per project with gray-matter frontmatter (`title`, `slug`, `date`, `tags`, `featured`, `order`, `summary`)
 
-**To add a project:** create a new `.mdx` file in `src/content/projects/` with the required frontmatter fields. The `order` field controls sort order; `featured: true` surfaces it on the homepage.
+Some copy is hardcoded in components, including the Hero tagline, section headings, Contact text, Nav and Footer. The LinkedIn handle and résumé size label in `Contact.tsx` are also typed out by hand. Search `src/components/` too when changing copy.
+
+**To add a project:** create a new `.mdx` file in `src/content/projects/` with the required frontmatter fields. The `order` field controls sort order; `featured: true` surfaces it on the homepage. Card illustrations are matched by slug in the `ILLUSTRATIONS` map in `ui/ProjectCard.tsx`; a new or renamed slug gets the generic dot-grid image unless you add it there.
 
 ### Project data flow
 
 `src/lib/projects.ts` reads MDX files at build time using `fs` + `gray-matter`. This module is **Node.js only** (uses `fs`) — do not import it in client components. The dynamic route `src/app/projects/[slug]/page.tsx` uses `generateStaticParams()` to pre-render all project pages.
 
-**MDX gotcha:** `gray-matter` returns the file body as a raw string, and `src/app/projects/[slug]/page.tsx` injects it **as-is** via `dangerouslySetInnerHTML`. Nothing converts Markdown to HTML. The `@mdx-js`/`@next/mdx` packages only handle `.mdx` files used as pages (`pageExtensions`), not project bodies. So Markdown syntax (`##`, `-` lists) in project files is not rendered as formatting; only raw HTML is. JSX components won't work either. Adding a Markdown→HTML step (e.g. in `getAllProjects()`) would require a new dependency.
+**MDX gotcha:** `gray-matter` returns the file body as a raw string, and `src/app/projects/[slug]/page.tsx` injects it **as-is** via `dangerouslySetInnerHTML`. Nothing converts Markdown to HTML. The `@mdx-js`/`@next/mdx` packages only handle `.mdx` files used as pages (`pageExtensions`), not project bodies. So Markdown syntax (`##`, `-` lists) in project files is not rendered as formatting; only raw HTML is. JSX components won't work either. Adding a Markdown→HTML step (e.g. in `getAllProjects()`) would require a new dependency. All three current project files use Markdown headings and lists, so this affects their detail pages. The page also uses `prose` classes, but the Tailwind typography plugin is not in `package.json`.
 
 ### Routing
 
@@ -50,9 +52,11 @@ All site content lives in `src/content/`:
 
 Tailwind CSS v4 with CSS custom properties for theming. Design tokens (`--color-fg`, `--color-fg-muted`, `--color-line`, etc.) are defined in `globals.css` and used throughout via inline Tailwind classes. Fonts are referenced via CSS variables (`--font-display`, `--font-mono`).
 
-Dark mode is toggled by `next-themes`, which adds/removes `class="dark"` on `<html>`. Dark mode overrides are defined as `html.dark { ... }` in `globals.css` — not via `@media (prefers-color-scheme)`.
+Dark mode is toggled by `next-themes`, which adds/removes `class="dark"` on `<html>`. Every page load opens in light mode: an inline script in `layout.tsx` (it must stay above `ThemeProvider`) clears the saved choice, and the OS setting is ignored. A dark choice lasts only until a full reload, so use `next/link` for in-site navigation. Dark mode overrides are defined as `html.dark { ... }` in `globals.css` — not via `@media (prefers-color-scheme)`.
 
 Font variables follow a two-step pattern: Next.js injects `--font-display-loaded` / `--font-mono-loaded` once fonts are ready; CSS falls back to the stack in `--font-display` / `--font-mono` to avoid FOUT.
+
+Use `cn()` from `src/lib/utils.ts` (a `clsx` wrapper) for conditional Tailwind classes throughout the codebase.
 
 ### Client boundary
 
@@ -63,7 +67,7 @@ Any component using Framer Motion, `next-themes`, or browser APIs must be a Clie
 `src/components/ui/` contains reusable interactive primitives:
 - `RevealOnScroll.tsx` — Framer Motion scroll-triggered entrance animation
 - `MagneticButton.tsx` — cursor-attracted button using Framer Motion
-- `Cursor.tsx` — custom cursor implementation
+- `Cursor.tsx` — custom cursor implementation (currently unused: nothing imports it)
 - `ProjectCard.tsx` — project card used by the homepage and `/projects` listing
 - `dotted-surface.tsx` (exports `DottedSurface`) — Three.js animated particle grid used as the Hero section background
 
@@ -77,8 +81,6 @@ Any component using Framer Motion, `next-themes`, or browser APIs must be a Clie
 
 `docs/superpowers/specs/` and `docs/superpowers/plans/` hold dated design specs and implementation plans for past redesigns (the old skills constellation, project cards). The constellation docs are historical; it has been replaced by the rack. Check them before changing those features.
 
-Use `cn()` from `src/lib/utils.ts` (a `clsx` wrapper) for conditional Tailwind classes throughout the codebase.
-
 ### Path alias
 
 `@/*` resolves to `src/*` (configured in `tsconfig.json`). Use `@/` for all internal imports.
@@ -87,10 +89,16 @@ Use `cn()` from `src/lib/utils.ts` (a `clsx` wrapper) for conditional Tailwind c
 
 `site.bio` in `src/content/site.ts` contains HTML string fragments (e.g. `<strong>`, `<a>` tags) rendered via `dangerouslySetInnerHTML` in `About.tsx`. When editing bio copy, write valid HTML, not JSX.
 
+### Contact form
+
+`Contact.tsx` posts to `https://formspree.io/f/placeholder`. This is a placeholder; the form needs a real Formspree form ID to work.
+
 ## Deployment
 
 GitHub Actions (`.github/workflows/deploy.yml`) deploys on **manual trigger only** (`workflow_dispatch` — pushing to `main` or `development` does *not* auto-deploy; run it from the Actions tab):
 - `main` → production S3 bucket + CloudFront invalidation (`/*`); build gets `NEXT_PUBLIC_GA_MEASUREMENT_ID` from the `Production` environment's `NEXT_PUBLIC_GA_MEASUREMENT_ID` variable (GA4 only runs in prod)
 - `development` → staging S3 bucket + CloudFront invalidation (`/*`); no GA4 var, so analytics stays off there
 
-HTML/JSON files are served with `no-cache`; all other assets get `immutable` long-term cache headers. Auth uses OIDC (no stored access keys). Config comes from repo/environment variables (`AWS_REGION`, `S3_BUCKET`, `CLOUDFRONT_DIST_ID`) plus the `AWS_OIDC_ROLE_ARN` secret, scoped per GitHub Environment (`Development` / `Production`).
+**Caching differs by environment.** Staging uploads everything with `max-age=0,must-revalidate`. Prod first uploads everything except `*.html` and `*.json` as `max-age=31536000,immutable`, then uploads the rest with `max-age=0,must-revalidate`. So in prod, `sitemap.xml`, `robots.txt`, the `.txt` page data files Next generates, and unhashed `public/` files such as `resume.pdf` and `me.png` are also `immutable`. A CloudFront invalidation doesn't clear browser caches, so give a replaced public file a new name and update the references to it. The second sync's `--include` flags have no filtering effect without a preceding `--exclude "*"`; it uploads the right files only because the first sync has already uploaded the others.
+
+Auth uses OIDC (no stored access keys). Config comes from repo/environment variables (`AWS_REGION`, `S3_BUCKET`, `CLOUDFRONT_DIST_ID`) plus the `AWS_OIDC_ROLE_ARN` secret, scoped per GitHub Environment (`Development` / `Production`).

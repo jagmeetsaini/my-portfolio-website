@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-// Required for static export (output: 'export') — see
+// Required for static export (output: 'export') - see
 // https://nextjs.org/docs/advanced-features/static-html-export
 export const dynamic = 'force-static'
 

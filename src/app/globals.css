@@ -97,7 +97,7 @@ html.dark {
     font-size: 16px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
 
@@ -118,13 +118,13 @@ html.dark {
   }
 }
 
-/* Keyframe animations — outside layers, no cascade interaction */
+/* Keyframe animations - outside layers, no cascade interaction */
 @keyframes rise { from { translate: 0 110%; } to { translate: 0 0; } }
 @keyframes fade { to { opacity: 1; } }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes blink { 0%, 100% { border-color: var(--role-color, var(--color-fg)); } 50% { border-color: transparent; } }
-@keyframes scrollLine { 0%, 100% { transform: scaleX(0.2); opacity: 0.3; } 50% { transform: scaleX(1); opacity: 1; } }
+@keyframes cueDrop { 0% { opacity: 0.15; transform: translateY(-5px); } 45% { opacity: 1; } 100% { opacity: 0.15; transform: translateY(5px); } }
 @keyframes tlPulse { 0% { transform: scale(0.7); opacity: 0.55; } 100% { transform: scale(1.8); opacity: 0; } }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.85); } }
@@ -159,3 +159,67 @@ html.dark .rack-unit[data-on="true"] .rack-bay { border-color: color-mix(in srgb
 html.dark .rack-unit[data-on="true"] .rack-slug { color: var(--unit-color); }
 .rack-sel-dot { background: var(--led); }
 html.dark .rack-sel-dot { background: var(--unit-color); }
+
+/* Experience card headers: a solid fill rises from the bottom, and the text colours flip with it.
+   Black on white in light mode, white on black in dark mode. */
+:root { --card-fill: #0a0a0a; --card-ink: #ffffff; }
+html.dark { --card-fill: #f0f0f0; --card-ink: #0d0d0d; }
+
+.timeline-card {
+  position: relative;
+  isolation: isolate;
+  background: var(--card-ink);
+  color: var(--color-fg);
+  border-color: var(--color-line);
+  transition: border-color 350ms, color 350ms;
+}
+.timeline-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--card-fill);
+  translate: 0 101%;
+  transition: translate 450ms cubic-bezier(0.76, 0, 0.24, 1);
+}
+/* Base layer, so an element's own transition utility (such as the expand animation) still wins */
+@layer base {
+  :where(.timeline-card *) { transition: color 350ms, background-color 350ms, border-color 350ms; }
+}
+.timeline-card[data-filled="true"],
+.timeline-card[data-interactive="true"]:has(:focus-visible) {
+  --color-fg: var(--card-ink);
+  --color-fg-soft: color-mix(in srgb, var(--card-ink) 90%, var(--card-fill));
+  --color-fg-muted: color-mix(in srgb, var(--card-ink) 72%, var(--card-fill));
+  --color-fg-faint: color-mix(in srgb, var(--card-ink) 50%, var(--card-fill));
+  --color-line: color-mix(in srgb, var(--card-ink) 24%, var(--card-fill));
+  --color-bg: var(--card-fill);
+  border-color: var(--card-fill);
+}
+.timeline-card[data-filled="true"]::before,
+.timeline-card[data-interactive="true"]:has(:focus-visible)::before { translate: 0 0; }
+/* Hover only where there is a real pointer, so a tap on touch screens does not leave a card stuck */
+@media (hover: hover) {
+  .timeline-card[data-interactive="true"]:hover {
+    --color-fg: var(--card-ink);
+    --color-fg-soft: color-mix(in srgb, var(--card-ink) 90%, var(--card-fill));
+    --color-fg-muted: color-mix(in srgb, var(--card-ink) 72%, var(--card-fill));
+    --color-fg-faint: color-mix(in srgb, var(--card-ink) 50%, var(--card-fill));
+    --color-line: color-mix(in srgb, var(--card-ink) 24%, var(--card-fill));
+    --color-bg: var(--card-fill);
+    border-color: var(--card-fill);
+  }
+  .timeline-card[data-interactive="true"]:hover::before { translate: 0 0; }
+}
+
+/* Drive lights stay dark until their unit has slid into the rack (--power is set by scroll) */
+.rack-lights { opacity: var(--power, 1); }
+@media (prefers-reduced-motion: reduce) { .rack-lights { opacity: 1; } }
+
+/* About is pulled up over the end of the pinned hero, so it arrives while the dots are still gathering */
+@media (prefers-reduced-motion: no-preference) {
+  .about-rise { margin-top: -100vh; }
+}
+
+/* Sections take focus only after the scroll cue lands, so they need no outline */
+section[id]:focus { outline: none; }

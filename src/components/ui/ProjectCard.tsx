@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+
 type Project = {
   slug: string
   title: string
@@ -78,15 +80,15 @@ const ILLUSTRATIONS: Record<string, () => React.ReactElement> = {
   's3-pipeline': S3Svg,
 }
 
-export default function ProjectCard({ proj, idx }: { proj: Project; idx: number }) {
+export default function ProjectCard({ proj, idx, as: Root = 'li' }: { proj: Project; idx: number; as?: 'li' | 'div' }) {
   const Illustration = ILLUSTRATIONS[proj.slug] ?? FallbackSvg
 
   return (
-    <li className="group relative overflow-hidden rounded-[14px] border border-[var(--color-line)] bg-[var(--color-bg)]">
+    <Root className="group relative h-full overflow-hidden rounded-[14px] border border-[var(--color-line)] bg-[var(--color-bg)]">
       {/* Bottom-to-top fill */}
       <div className="absolute inset-0 bg-[var(--color-fg)] translate-y-full group-hover:translate-y-0 transition-transform duration-[450ms] ease-[cubic-bezier(0.76,0,0.24,1)] pointer-events-none rounded-[14px]" />
 
-      <a href={`/projects/${proj.slug}`} className="relative z-10 flex flex-col p-6 h-full">
+      <Link href={`/projects/${proj.slug}`} className="relative z-10 flex flex-col p-6 h-full">
         {/* Top row */}
         <div className="flex items-start justify-between mb-7">
           <span className="font-[var(--font-mono-loaded,var(--font-mono))] text-[11px] text-[var(--color-fg-faint)] tracking-[0.1em] group-hover:text-[var(--color-fg-muted)] transition-colors duration-[350ms]">
@@ -105,7 +107,7 @@ export default function ProjectCard({ proj, idx }: { proj: Project; idx: number 
           </div>
         </div>
 
-        {/* Illustration — floats up and rotates on hover */}
+        {/* Illustration - floats up and rotates on hover */}
         <div className="flex items-center justify-center min-h-[140px] mb-7 text-[var(--color-fg-muted)] group-hover:text-[var(--color-bg)] group-hover:-translate-y-2 group-hover:-rotate-[5deg] group-hover:scale-105 transition-[transform,color] duration-[450ms] ease-[cubic-bezier(0.23,1,0.32,1)]">
           <Illustration />
         </div>
@@ -134,7 +136,7 @@ export default function ProjectCard({ proj, idx }: { proj: Project; idx: number 
             </span>
           ))}
         </div>
-      </a>
-    </li>
+      </Link>
+    </Root>
   )
 }

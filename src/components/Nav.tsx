@@ -64,7 +64,7 @@ export default function Nav() {
       )}
     >
       <div className="max-w-[1440px] h-full mx-auto px-[clamp(20px,5vw,64px)] flex items-center justify-between">
-        <a href="#top" aria-label="Jagmeet — back to top" className={cn('h-10 inline-flex items-center gap-3 px-4', glassPill)}>
+        <a href="#top" aria-label="Jagmeet - back to top" className={cn('h-10 inline-flex items-center gap-3 px-4', glassPill)}>
           <span aria-hidden className="relative w-2 h-2 flex-none">
             <span className="status-ping absolute inset-0 rounded-full bg-[#22c55e]" />
             <span className="absolute inset-0 rounded-full bg-[#22c55e]" />

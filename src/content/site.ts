@@ -7,16 +7,15 @@ export const site = {
   resumePath: '/resume.pdf',
   pitch: "I build cloud infrastructure that doesn't wake you up at 3 AM.",
   pitchLong:
-    'Four years shipping observable, automated, SOC-compliant systems on AWS & Azure — turning on-call chaos into dashboards, runbooks, and quiet nights.',
+    'Four years shipping observable, automated, SOC-compliant systems on AWS & Azure - turning on-call chaos into dashboards, runbooks, and quiet nights.',
   bio: [
-    "I'm a <strong>Site Reliability Engineer</strong> building cloud infra at <strong>Enpass</strong>. Before that, three years at <strong>LeadSquared</strong> automating the unglamorous parts of DevOps: 3 AM alerts, fragile deploys, \"works in my region\" bugs.",
+    "I'm a <strong>Site Reliability Engineer</strong> at <strong>Zomato (Eternal)</strong>. Before that, I built cloud infra at <strong>Enpass</strong> and spent three years at <strong>LeadSquared</strong> automating the unglamorous parts of DevOps: 3 AM alerts, fragile deploys, \"works in my region\" bugs.",
     'I like the overlap of <strong>infrastructure, automation and compliance</strong>: multi-region DR, SOC certifications, Terraform you can actually read, and observability that answers the question before anyone asks it.',
     "Outside work: cloud audits, IaC refactors, CI/CD rescue missions. If your infra spooks you, <a href='#contact'>let's chat</a>.",
   ],
   facts: [
-    { key: 'Role', value: 'SRE @ Enpass' },
+    { key: 'Role', value: 'SRE @ Zomato (Eternal)' },
     { key: 'Stack', value: 'AWS · Azure · K8s' },
-    { key: 'Status', value: 'Open to work' },
     { key: 'Experience', value: '4 yrs production' },
   ],
   stats: [

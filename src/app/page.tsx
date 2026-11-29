@@ -13,15 +13,10 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <hr className="border-[var(--color-line)] mx-[clamp(20px,5vw,80px)]" />
         <About />
-        <hr className="border-[var(--color-line)] mx-[clamp(20px,5vw,80px)]" />
         <Experience />
-        <hr className="border-[var(--color-line)] mx-[clamp(20px,5vw,80px)]" />
         <Projects />
-        <hr className="border-[var(--color-line)] mx-[clamp(20px,5vw,80px)]" />
         <Skills />
-        <hr className="border-[var(--color-line)] mx-[clamp(20px,5vw,80px)]" />
         <Contact />
       </main>
       <Footer />

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { getAllProjects } from '@/lib/projects'
 
-// Required for static export (output: 'export') — see
+// Required for static export (output: 'export') - see
 // https://nextjs.org/docs/advanced-features/static-html-export
 export const dynamic = 'force-static'
 

@@ -1,8 +1,10 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { motion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion'
 import type { SkillGroup } from '@/content/skills'
 import { cn } from '@/lib/utils'
+import RisingHeading, { smoothScroll } from './ui/RisingHeading'
 
 const SPECTRUM = ['green', 'violet', 'yellow', 'blue', 'rose', 'teal', 'orange', 'indigo']
 const PER_ROW = 4
@@ -11,6 +13,30 @@ const mono = 'font-[var(--font-mono-loaded,var(--font-mono))]'
 const pad = (n: number) => String(n).padStart(2, '0')
 
 interface Props { groups: SkillGroup[] }
+
+const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
+
+// One unit slides into the chassis during its slice of the scroll, then its lights come on
+function RackSlot({ progress, index, total, children }: {
+  progress: MotionValue<number>
+  index: number
+  total: number
+  children: ReactNode
+}) {
+  const start = 0.2 + (index / total) * 0.55
+  const seat = (v: number) => clamp01((v - start) / 0.18)
+  const x = useTransform(progress, (v) => `${(1 - seat(v)) * 105}%`)
+  const opacity = useTransform(progress, (v) => clamp01(seat(v) * 2))
+  const power = useTransform(progress, (v) => clamp01((v - start - 0.18) / 0.07))
+  return (
+    <motion.div
+      className="rack-slot flex flex-col motion-reduce:!opacity-100 motion-reduce:![transform:none]"
+      style={{ x, opacity, '--power': power } as never}
+    >
+      {children}
+    </motion.div>
+  )
+}
 
 // Stacks units bottom-up from U01; each unit is ceil(tools / 4) U tall
 function layoutRack(groups: SkillGroup[]) {
@@ -24,7 +50,7 @@ function layoutRack(groups: SkillGroup[]) {
       ...g,
       index: i,
       u,
-      label: u > 1 ? `U${pad(start)}–${pad(end)}` : `U${pad(start)}`,
+      label: u > 1 ? `U${pad(start)}-${pad(end)}` : `U${pad(start)}`,
       railNum: pad(start),
       slug: g.slug ?? g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       color: `var(--spec-${SPECTRUM[i % SPECTRUM.length]})`,
@@ -42,19 +68,26 @@ export default function SkillsRack({ groups }: Props) {
   const [sel, setSel] = useState(largest?.index ?? 0)
   const active = units[sel]
 
+  // The ref sits on the untransformed wrapper so the animation cannot shift its own measurements
+  const rackRef = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: rackRef, offset: ['start 0.95', 'start 0.35'] })
+  const progress = useSpring(scrollYProgress, smoothScroll)
+  const tilt = useTransform(progress, [0, 0.45], [28, 0])
+  const rise = useTransform(progress, [0, 0.45], [90, 0])
+  const grow = useTransform(progress, [0, 0.45], [0.9, 1])
+
   return (
     <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_780px]">
       <div className="flex flex-col">
         <div className="flex items-center justify-between mb-3.5">
-          <span className={cn(mono, 'text-[11px] text-[var(--color-fg-faint)] uppercase tracking-[0.1em]')}>04 / skills</span>
+          <span className={cn(mono, 'text-[11px] text-[var(--color-fg-faint)] uppercase tracking-[0.1em]')}>skills</span>
           <span className={cn(mono, 'text-[12px] text-[var(--color-fg-muted)] tracking-[0.04em]')}>{toolCount} tools &amp; counting</span>
         </div>
-        <h2
+        <RisingHeading
+          text="The stack I ship on."
           className="font-[var(--font-display-loaded,var(--font-display))] font-medium tracking-[-0.035em] leading-none"
-          style={{ fontSize: 'clamp(36px,5.5vw,64px)' }}
-        >
-          The stack I ship on.
-        </h2>
+          fontSize="clamp(36px,5.5vw,64px)"
+        />
         <p className="mt-4 text-[17px] leading-[1.55] text-[var(--color-fg-soft)]">
           {units.length} units, {toolCount} drives, racked in ap-south-1. Hover a unit to slide it out.
         </p>
@@ -75,14 +108,17 @@ export default function SkillsRack({ groups }: Props) {
         )}
       </div>
 
-      <div className="overflow-x-auto -mx-[clamp(20px,5vw,80px)] px-[clamp(20px,5vw,80px)] xl:mx-0 xl:px-0">
-        <div className="min-w-[640px] relative py-3.5 px-[34px] rounded-[8px] bg-[var(--rack)] border border-[var(--rack-line)]">
+      <div ref={rackRef} className="overflow-x-auto -mx-[clamp(20px,5vw,80px)] px-[clamp(20px,5vw,80px)] xl:mx-0 xl:px-0">
+        <motion.div
+          className="min-w-[640px] relative overflow-clip py-3.5 px-[34px] rounded-[8px] bg-[var(--rack)] border border-[var(--rack-line)] origin-bottom motion-reduce:![transform:none]"
+          style={{ rotateX: tilt, y: rise, scale: grow, transformPerspective: 1200 }}
+        >
           <div className="flex flex-col gap-1.5">
             {units.map((unit) => {
               const on = unit.index === sel
               return (
+                <RackSlot key={unit.name} progress={progress} index={unit.index} total={units.length}>
                 <div
-                  key={unit.name}
                   data-on={on}
                   tabIndex={0}
                   aria-label={`${unit.name}: ${unit.pills.join(', ')}`}
@@ -109,7 +145,7 @@ export default function SkillsRack({ groups }: Props) {
                         key={tool}
                         className="rack-bay min-w-0 min-h-[42px] flex flex-col justify-between gap-1 px-2 py-1.5 rounded-[3px] bg-[var(--bay)] border border-[var(--bay-line)] transition-colors duration-300"
                       >
-                        <span className="flex gap-1">
+                        <span className="rack-lights flex gap-1">
                           <span className="rack-led w-[5px] h-[5px] rounded-full" />
                           <span
                             className="rack-act w-[5px] h-[5px] rounded-full"
@@ -138,12 +174,13 @@ export default function SkillsRack({ groups }: Props) {
                     ))}
                   </div>
                 </div>
+                </RackSlot>
               )
             })}
 
             <div className={cn(mono, 'relative min-h-[46px] flex items-center justify-between px-3.5 rounded-[4px] border border-dashed border-[var(--rack-line)] text-[10px] tracking-[0.08em] text-[var(--rail)]')}>
               <span className="absolute -left-[26px] top-1/2 -translate-y-1/2 text-[9px]">{pad(usedU + 1)}</span>
-              <span>U{pad(usedU + 1)}–{RACK_U} · reserved for what’s next</span>
+              <span>U{pad(usedU + 1)}-{RACK_U} · reserved for what’s next</span>
               <span>blanking panel</span>
             </div>
           </div>
@@ -152,7 +189,7 @@ export default function SkillsRack({ groups }: Props) {
             <span>RACK-01 · AP-SOUTH-1A · {usedU}/{RACK_U}U</span>
             <span>PWR A ● PWR B ●</span>
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   )
