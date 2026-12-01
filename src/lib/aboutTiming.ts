@@ -18,6 +18,11 @@ export function mergeProgress(remaining: number, screen: number) {
   return 1.1 - remaining / (MERGE_SPAN * screen)
 }
 
+/** Inverse of mergeProgress: scroll left before landing at which the merge reaches `merge` */
+export function remainingAtMerge(merge: number, screen: number) {
+  return (1.1 - merge) * MERGE_SPAN * screen
+}
+
 /**
  * Upward offset (zero or negative) for About's contents. They rush up early and then barely move,
  * so the portrait forms high on the screen. Zero, with no jump in speed, at both ends

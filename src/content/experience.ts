@@ -5,7 +5,7 @@ export interface Job {
   end: string | null
   type?: string
   location?: string
-  /** Shown only when the card is expanded; a role with no bullets cannot expand */
+  /** Shown only when the row is expanded; a company with no bullets cannot expand */
   lede?: string
   bullets: string[]
   stack: string[]
@@ -17,7 +17,8 @@ export const experience: Job[] = [
     company: 'Zomato (Eternal)',
     start: 'Aug 2026',
     end: null,
-    bullets: [],
+    // Placeholder until there is real copy for this role
+    bullets: ['Heads-down building. Release notes ship once the canary passes.'],
     stack: [],
   },
   {
@@ -70,3 +71,17 @@ export const experience: Job[] = [
     stack: ['CloudWatch', 'Grafana', 'ELK', 'New Relic', 'PagerDuty'],
   },
 ]
+
+export interface Company {
+  url: string
+  /** Logo tile colour (both themes) */
+  brand: string
+}
+
+/** Keyed by `Job.company`. A company missing here gets a name with no logo tile. */
+export const companies: Record<string, Company> = {
+  'Zomato (Eternal)': { url: 'https://www.zomato.com', brand: '#E23744' },
+  Enpass: { url: 'https://www.enpass.io', brand: '#0D47A1' },
+  // Approximate colour, matched by eye from the LinkedIn logo; replace with the official value
+  LeadSquared: { url: 'https://www.leadsquared.com', brand: '#4C9AF4' },
+}

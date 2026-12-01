@@ -1,55 +1,15 @@
 'use client'
 
-import { useEffect, useRef, type MouseEvent } from 'react'
-import { cancelFrame, frame, type FrameData } from 'framer-motion'
+import { type MouseEvent } from 'react'
+import { AUTOPILOT_EVENT } from './ScrollAutopilot'
 
-const TOUR_MS = 5000
-// Mostly steady, with a soft start and finish, so every stage of the transition gets time on screen
-const ease = (t: number) => 0.4 * t + 0.6 * (0.5 - Math.cos(Math.PI * t) / 2)
-
-// Cascading chevrons that invite a scroll; clicking plays the scroll to the target section
+// Cascading chevrons that invite a scroll; clicking plays the same scripted transition as scrolling
 export default function ScrollCue({ href, label }: { href: string; label: string }) {
-  const stopRef = useRef<() => void>(() => {})
-
-  useEffect(() => () => stopRef.current(), [])
-
   function play(e: MouseEvent<HTMLAnchorElement>) {
-    const target = document.querySelector<HTMLElement>(href)
-    // Reduced motion, new-tab clicks and a missing target keep the normal link behaviour
-    if (!target || e.metaKey || e.ctrlKey || e.shiftKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Reduced motion and new-tab clicks keep the normal link behaviour
+    if (e.metaKey || e.ctrlKey || e.shiftKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     e.preventDefault()
-    stopRef.current()
-
-    const from = window.scrollY
-    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0
-    let began = 0
-    // Any input from the visitor hands control straight back to them
-    const takeovers = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
-    const stop = () => {
-      cancelFrame(step)
-      takeovers.forEach((type) => window.removeEventListener(type, stop))
-    }
-    // Runs in the frame loop's "update" stage, ahead of About and the dots (see useGlideScroll)
-    const step = ({ timestamp: now }: FrameData) => {
-      began ||= now
-      const t = Math.min((now - began) / TOUR_MS, 1)
-      // Measured every frame, so a layout change mid-way cannot leave it short
-      const to = window.scrollY + target.getBoundingClientRect().top - margin
-      // "instant" overrides the page's smooth scrolling, which would fight a per-frame scroll
-      window.scrollTo({ top: from + (to - from) * ease(t), behavior: 'instant' })
-      if (t < 1) {
-        frame.update(step)
-        return
-      }
-      stop()
-      history.replaceState(history.state, '', href)
-      target.tabIndex = -1
-      target.focus({ preventScroll: true })
-    }
-
-    stopRef.current = stop
-    takeovers.forEach((type) => window.addEventListener(type, stop, { passive: true }))
-    frame.update(step)
+    window.dispatchEvent(new Event(AUTOPILOT_EVENT))
   }
 
   return (

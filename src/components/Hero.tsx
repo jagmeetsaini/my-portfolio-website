@@ -7,7 +7,6 @@ import { site } from '@/content/site'
 import MagneticButton from './ui/MagneticButton'
 import { DottedSurface } from './ui/dotted-surface'
 import ScrollCue from './ui/ScrollCue'
-import { useGlideScroll } from './ui/useGlideScroll'
 
 export default function Hero() {
   const typerRef = useRef<HTMLSpanElement>(null)
@@ -17,9 +16,6 @@ export default function Hero() {
   useEffect(() => {
     themeRef.current = resolvedTheme
   }, [resolvedTheme])
-
-  // Hard scrolling cannot rush the hero to About transition
-  useGlideScroll('#about')
 
   // The hero stays pinned over a tall track: 0 at the top of the page, 1 when the pin releases
   const heroRef = useRef<HTMLElement>(null)

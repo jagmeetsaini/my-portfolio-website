@@ -91,13 +91,13 @@ export default function About() {
   const portraitOpacity = useTransform(merge, [0.66, 0.94], [0, 1])
 
   return (
-    <section ref={sectionRef} className="about-rise flex flex-col py-[clamp(100px,14vh,180px)] relative z-10" id="about">
+    <section ref={sectionRef} className="ax-pin flex flex-col py-[clamp(100px,14vh,180px)] relative z-10" id="about">
       <motion.div
         className="max-w-[1440px] mx-auto px-[clamp(20px,5vw,80px)] flex flex-col flex-1 w-full motion-reduce:![transform:none]"
         style={{ y: lift }}
       >
 
-        <div className="flex items-center justify-between font-[var(--font-mono-loaded,var(--font-mono))] text-[11px] text-[var(--color-fg-faint)]">
+        <div data-ax="about-fade" className="flex items-center justify-between font-[var(--font-mono-loaded,var(--font-mono))] text-[11px] text-[var(--color-fg-faint)]">
           <DriftIn progress={merge} start={-0.35} x={-60}>
             <span className="uppercase tracking-[0.1em]">about</span>
           </DriftIn>
@@ -108,7 +108,7 @@ export default function About() {
 
         <div className="mt-14 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-[clamp(40px,6.25vw,80px)] items-stretch max-[900px]:grid-cols-1 max-[900px]:gap-10">
 
-          <div className="flex flex-col">
+          <div data-ax="about-fade" className="flex flex-col">
             <h2
               className="font-[var(--font-display-loaded,var(--font-display))] font-medium tracking-[-0.045em] leading-[0.98] text-balance"
               style={{ fontSize: 'clamp(40px,5.94vw,76px)' }}
@@ -133,6 +133,7 @@ export default function About() {
 
             <figure className="m-0 flex flex-col gap-3.5 max-[900px]:max-w-[420px]">
               <motion.div
+                data-ax="portrait"
                 initial="rest"
                 whileHover="hover"
                 className="relative aspect-[4/5] overflow-hidden rounded-[4px] bg-[var(--color-paper)] motion-reduce:!opacity-100"
