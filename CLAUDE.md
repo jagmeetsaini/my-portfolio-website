@@ -73,6 +73,18 @@ Any component using Framer Motion, `next-themes`, or browser APIs must be a Clie
 
 `three` is used only by `dotted-surface.tsx`.
 
+`InlineScript.tsx` renders a `<script>` that runs during the first HTML parse but is marked `type="text/plain"` in the browser copy, so hydration neither re-runs it nor warns. `ThemeProvider` passes the same `inertInBrowser` props to next-themes' own script. Use it for any new pre-hydration inline script.
+
+### Scroll-driven home page
+
+The homepage transitions are tied to scroll position, not triggered once on entry. Several files must stay in sync:
+
+- **Hero → About.** `Hero.tsx` calls `useGlideScroll('#about')`, which caps wheel/key scroll speed between the top of the page and `#about`. Touch, scrollbar, links and reduced motion stay native. `ScrollCue` plays a scripted 5s scroll to the same target. The `DottedSurface` dots merge into the About portrait while About's contents lift. Both read their timing from `src/lib/aboutTiming.ts` (`remainingScroll`, `mergeProgress`, `aboutLift`). Change the timing there, not in either component.
+- **Frame ordering.** These run in Framer Motion's frame loop in a deliberate order: scrolling in `frame.update` (glide, ScrollCue), About's lift in `frame.preRender`, the dots in `frame.postRender`. That keeps the scroll, About and the dots in the same frame. Keep new per-frame scroll code in the matching stage, and scroll with `behavior: 'instant'`.
+- **Landing offset.** Every landing calculation subtracts the section's `scroll-margin-top`, which comes from `section[id] { scroll-margin-top: 80px }` in `globals.css`. If you change that value, all of them move together.
+- **Other sections** use scroll-linked springs that share `smoothScroll` from `RisingHeading.tsx`. These are `RisingHeading` (word-by-word headings in Projects/Skills), `ProjectsDeck` in `ProjectsReveal.tsx` (cards dealt out from a stack), and `FooterPanel`/`FooterItem` in `FooterReveal.tsx` (the footer opens to full width as the page ends). `RevealOnScroll` is the simpler one-shot entrance used elsewhere.
+- **Reduced motion.** Each motion element opts out with `motion-reduce:![transform:none]` / `!opacity-100` classes (or a `prefers-reduced-motion` check in JS). Do the same for new ones.
+
 ### Skills rack
 
 `Skills.tsx` (server) passes `skillGroups` from `src/content/skills.ts` to `SkillsRack.tsx` (client), which draws each group as a server-rack unit and each pill as a drive bay. Unit height is `ceil(pills / 4)` U. Adding a group or pill needs no component changes; `slug` and `blurb` are optional. Per-unit LED colours come from the `--spec-*` tokens by index (dark mode only). Light vs dark LED styling lives in the `.rack-*` classes at the bottom of `globals.css`, driven by `html.dark`, so the component never reads the theme in JS.
